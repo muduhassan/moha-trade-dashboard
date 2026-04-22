@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOHA Trade Journal Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;color:#111;font-size:14px;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+
+  /* ── TOP NAV ── */
+  .notion-header{display:flex;align-items:center;gap:6px;padding:16px 32px 8px;border-bottom:1px solid #e8e8e8;margin-bottom:4px}
+  .notion-icon{width:36px;height:36px}
+  .notion-title{font-size:28px;font-weight:700;letter-spacing:-.5px;padding:0 32px 16px}
+  .nav-bar{display:flex;border-bottom:1px solid #e8e8e8;padding:0 32px;gap:0;margin-bottom:24px}
+  .nav-item{display:flex;align-items:center;gap:6px;padding:8px 20px;font-size:13px;color:#555;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  .nav-item:hover{color:#111}
+  .nav-item.active{color:#111;border-bottom-color:#111}
+  .nav-icon{font-size:14px}
+
+  /* ── MAIN LAYOUT ── */
+  .main{display:grid;grid-template-columns:340px 1fr;gap:20px;padding:0 32px 40px}
+
+  /* ── LEFT PANEL ── */
+  .left-panel{}
+  .quick-actions{background:#f9f9f9;border:1px solid #ebebeb;border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .qa-title{font-size:13px;font-weight:600;margin-bottom:12px}
+  .qa-item{display:flex;align-items:center;gap:6px;font-size:13px;color:#555;padding:5px 0;cursor:pointer}
+  .qa-item:hover{color:#1a7a4a}
+  .qa-plus{font-size:16px;color:#888}
+
+  .radar-card{background:#fff;border:1px solid #ebebeb;border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .card-title{font-size:12px;font-weight:600;color:#444;text-align:center;margin-bottom:4px}
+  .radar-wrap{position:relative;height:200px}
+
+  .bar-card{background:#fff;border:1px solid #ebebeb;border-radius:10px;padding:18px 20px}
+  .bar-wrap{position:relative;height:180px}
+  .bar-legend{display:flex;gap:14px;margin-top:8px;justify-content:center}
+  .leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#555}
+  .leg-dot{width:10px;height:3px;border-radius:2px}
+
+  /* ── RIGHT PANEL ── */
+  .right-panel{}
+
+  /* Stats row */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat-box{border:1px solid #ebebeb;border-radius:10px;padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between}
+  .stat-label{font-size:12px;color:#888;margin-bottom:4px}
+  .stat-val{font-size:22px;font-weight:700}
+  .stat-val.green{color:#1a7a4a}
+  .stat-val.red{color:#dc2626}
+  .stat-icon{font-size:18px;color:#ccc}
+
+  /* Calendar */
+  .cal-card{border:1px solid #ebebeb;border-radius:10px;padding:18px 20px}
+  .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .cal-nav{display:flex;align-items:center;gap:8px}
+  .cal-month{font-size:14px;font-weight:600}
+  .cal-arrow{background:none;border:none;cursor:pointer;font-size:16px;color:#555;padding:2px 6px;border-radius:4px}
+  .cal-arrow:hover{background:#f0f0f0}
+  .cal-actions{display:flex;gap:6px}
+  .cal-btn{background:none;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;padding:3px 8px;font-size:12px;color:#555}
+  .cal-summary{font-size:12px;color:#888}
+  .cal-meta{color:#1a7a4a;font-weight:600}
+
+  .cal-grid-header{display:grid;grid-template-columns:repeat(6,1fr) 90px;gap:1px;margin-bottom:2px}
+  .cal-day-name{font-size:11px;color:#aaa;text-align:center;padding:4px 0;font-weight:500}
+
+  .cal-grid{display:grid;grid-template-columns:repeat(6,1fr) 90px;gap:1px;background:#f0f0f0;border:1px solid #e8e8e8;border-radius:8px;overflow:hidden}
+  .cal-cell{background:#fff;min-height:72px;padding:8px;position:relative;font-size:11px}
+  .cal-cell.other-month{background:#fafafa}
+  .cal-cell.today{background:#f0f9f4}
+  .cal-cell.has-win{background:#f0f9f4}
+  .cal-cell.has-loss{background:#fff5f5}
+  .cal-cell.has-mixed{background:#fffbeb}
+  .cal-cell-date{font-size:12px;color:#999;margin-bottom:4px}
+  .cal-trade-count{font-size:13px;font-weight:700;margin-bottom:1px}
+  .cal-trade-pnl{font-size:12px;font-weight:600}
+  .cal-trade-count.green,.cal-trade-pnl.green{color:#1a7a4a}
+  .cal-trade-count.red,.cal-trade-pnl.red{color:#dc2626}
+  .cal-summary-cell{background:#fff;min-height:72px;padding:8px;font-size:11px;border-left:1px solid #e8e8e8}
+  .cal-sum-label{color:#aaa;margin-bottom:2px}
+  .cal-sum-val{font-size:12px;font-weight:600;margin-bottom:1px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="notion-header">
+  <svg class="notion-icon" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="6" fill="#f0f9f4"/><path d="M8 30V12l14-4 10 3v19l-10 2L8 30z" fill="#1a7a4a" opacity=".15"/><polyline points="8,28 8,12 22,8 22,32" stroke="#1a7a4a" stroke-width="2.5" fill="none" stroke-linejoin="round"/><line x1="8" y1="12" x2="22" y2="8" stroke="#1a7a4a" stroke-width="2"/><rect x="22" y="8" width="10" height="24" rx="1" fill="#1a7a4a" opacity=".2" stroke="#1a7a4a" stroke-width="1.5"/></svg>
+</div>
+<div class="notion-title">TRADE JOURNAL+ANALYTICS</div>
+
+<!-- NAV -->
+<div class="nav-bar">
+  <div class="nav-item active"><span class="nav-icon">◎</span> ANALYTICS</div>
+  <div class="nav-item"><span class="nav-icon">📋</span> REVIEW</div>
+  <div class="nav-item"><span class="nav-icon">📗</span> TRADES DB</div>
+  <div class="nav-item"><span class="nav-icon">📗</span> MISSED TRADES DB</div>
+  <div class="nav-item"><span class="nav-icon">📊</span> MILESTONES</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div class="quick-actions">
+      <div class="qa-title">Quick Actions</div>
+      <div class="qa-item"><span class="qa-plus">+</span> TRADE ENTRY</div>
+      <div class="qa-item"><span class="qa-plus">+</span> DAILY REVIEW</div>
+    </div>
+
+    <div class="radar-card">
+      <div class="card-title">Performance Profile</div>
+      <div class="radar-wrap">
+        <canvas id="radar" role="img" aria-label="Performance radar chart">Radar chart showing win rate, recovery factor, profit factor, consistency, plan adherence.</canvas>
+      </div>
+    </div>
+
+    <div class="bar-card">
+      <div class="card-title">Daily Performance</div>
+      <div class="bar-wrap">
+        <canvas id="barChart" role="img" aria-label="Daily P&L bar chart">Daily performance bar chart.</canvas>
+      </div>
+      <div class="bar-legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#1a7a4a"></div>P&L</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#a8d5bc"></div>Trades</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div><div class="stat-label">Win Rate</div><div class="stat-val green" id="s-wr">50.0%</div></div>
+        <div class="stat-icon">◎</div>
+      </div>
+      <div class="stat-box">
+        <div><div class="stat-label">Total P&L</div><div class="stat-val green" id="s-pnl">$26</div></div>
+        <div class="stat-icon">$</div>
+      </div>
+      <div class="stat-box">
+        <div><div class="stat-label">Returns</div><div class="stat-val green" id="s-ret">—</div></div>
+        <div class="stat-icon">✓</div>
+      </div>
+      <div class="stat-box">
+        <div><div class="stat-label">Profit Factor</div><div class="stat-val green" id="s-pf">—</div></div>
+        <div class="stat-icon">↕</div>
+      </div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="cal-card">
+      <div class="cal-header">
+        <div class="cal-nav">
+          <button class="cal-arrow" onclick="prevMonth()">‹</button>
+          <div class="cal-month" id="cal-month-label">January-2026</div>
+          <button class="cal-arrow" onclick="nextMonth()">›</button>
+          <button class="cal-btn">↺</button>
+          <button class="cal-btn">⟳</button>
+        </div>
+        <div class="cal-summary">P/L: <span class="cal-meta" id="cal-pnl-label">26</span> &nbsp; Trades: <span class="cal-meta" id="cal-trades-label">1</span></div>
+      </div>
+      <div class="cal-grid-header" id="cal-grid-header"></div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA (fetched from your Notion TRADES DB) ──
+const TRADES = [
+  { date:'2026-01-08', name:'1', pair:'EURUSD', dir:'SELL', session:'New York', model:'Model 2', sl:23, tp:44.3, pnl:26, rating:5, rules:true, ptags:['well-managed','perfect-entry'], ntags:[], win:true }
+];
+
+// ── CALENDAR STATE ──
+let calYear = 2026, calMonth = 0; // Jan 2026
+
+function tradesByDay(year, month) {
+  const map = {};
+  TRADES.forEach(t => {
+    const d = new Date(t.date);
+    if(d.getFullYear()===year && d.getMonth()===month) {
+      const k = d.getDate();
+      if(!map[k]) map[k]=[];
+      map[k].push(t);
+    }
+  });
+  return map;
+}
+
+function buildCalendar() {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = monthNames[calMonth]+'-'+calYear;
+
+  const byDay = tradesByDay(calYear, calMonth);
+
+  // month P/L and trade count
+  let monthPnl = 0, monthTrades = 0;
+  Object.values(byDay).forEach(arr => { arr.forEach(t => { monthPnl += (t.pnl||0); monthTrades++; }); });
+  document.getElementById('cal-pnl-label').textContent = (monthPnl>=0?'':'')+monthPnl.toFixed(0);
+  document.getElementById('cal-pnl-label').style.color = monthPnl >= 0 ? '#1a7a4a' : '#dc2626';
+  document.getElementById('cal-trades-label').textContent = monthTrades;
+
+  // Build grid: Mon–Fri + Summary
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Summary'];
+  const header = document.getElementById('cal-grid-header');
+  header.innerHTML = dayNames.map(d=>`<div class="cal-day-name">${d}</div>`).join('');
+
+  // Find weeks
+  const firstDay = new Date(calYear, calMonth, 1);
+  const lastDay = new Date(calYear, calMonth+1, 0);
+
+  // Start from Monday of first week
+  let startMon = new Date(firstDay);
+  const dow = firstDay.getDay(); // 0=Sun
+  const offset = dow === 0 ? -6 : 1 - dow;
+  startMon.setDate(firstDay.getDate() + offset);
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  let cur = new Date(startMon);
+  let weekCount = 0;
+  while(cur <= lastDay || cur.getMonth() === calMonth) {
+    const weekStart = new Date(cur);
+    let weekPnl = 0, weekTrades = 0;
+    for(let i=0;i<5;i++) {
+      const d = new Date(cur);
+      const inMonth = d.getMonth() === calMonth;
+      const dayNum = d.getDate();
+      const dayTrades = inMonth ? (byDay[dayNum]||[]) : [];
+      const dayPnl = dayTrades.reduce((a,t)=>a+(t.pnl||0),0);
+      const wins = dayTrades.filter(t=>t.win).length;
+      const losses = dayTrades.filter(t=>!t.win).length;
+      weekPnl += dayPnl; weekTrades += dayTrades.length;
+
+      let cls = 'cal-cell';
+      if(!inMonth) cls += ' other-month';
+      else if(dayTrades.length > 0) {
+        if(wins>0 && losses===0) cls += ' has-win';
+        else if(losses>0 && wins===0) cls += ' has-loss';
+        else if(wins>0 && losses>0) cls += ' has-mixed';
+      }
+
+      const cell = document.createElement('div');
+      cell.className = cls;
+      cell.innerHTML = `<div class="cal-cell-date">${dayNum}</div>`+
+        (dayTrades.length>0 ? `<div class="cal-trade-count ${dayPnl>=0?'green':'red'}">${dayTrades.length}</div><div class="cal-trade-pnl ${dayPnl>=0?'green':'red'}">${dayPnl>=0?'':'-'}${Math.abs(dayPnl).toFixed(0)}</div>` : '');
+      grid.appendChild(cell);
+      cur.setDate(cur.getDate()+1);
+    }
+    // Summary cell
+    const sum = document.createElement('div');
+    sum.className = 'cal-summary-cell';
+    sum.innerHTML = weekTrades>0 ? `<div class="cal-sum-label">${weekTrades} trades</div><div class="cal-sum-val ${weekPnl>=0?'green':'red'}">${weekPnl>=0?'':'-'}${Math.abs(weekPnl).toFixed(0)}</div>` : '';
+    grid.appendChild(sum);
+    cur.setDate(cur.getDate()+2); // skip Sat/Sun
+    weekCount++;
+    if(weekCount > 6) break;
+    if(cur > lastDay && cur.getMonth() !== calMonth) break;
+  }
+}
+
+function prevMonth(){ calMonth--; if(calMonth<0){calMonth=11;calYear--;} buildCalendar(); }
+function nextMonth(){ calMonth++; if(calMonth>11){calMonth=0;calYear++;} buildCalendar(); }
+
+// ── STATS ──
+function buildStats() {
+  const wins = TRADES.filter(t=>t.win).length;
+  const losses = TRADES.filter(t=>!t.win).length;
+  const total = TRADES.length;
+  const wr = total ? (wins/total*100).toFixed(1) : '0.0';
+  const pnl = TRADES.reduce((a,t)=>a+(t.pnl||0),0);
+  const grossWin = TRADES.filter(t=>t.win).reduce((a,t)=>a+(t.pnl||0),0);
+  const grossLoss = Math.abs(TRADES.filter(t=>!t.win).reduce((a,t)=>a+(t.pnl||0),0));
+  const pf = grossLoss > 0 ? (grossWin/grossLoss).toFixed(2) : '∞';
+
+  document.getElementById('s-wr').textContent = wr+'%';
+  document.getElementById('s-wr').className = 'stat-val '+(parseFloat(wr)>=50?'green':'red');
+  document.getElementById('s-pnl').textContent = '$'+(pnl>=0?'':'-')+Math.abs(pnl).toFixed(0);
+  document.getElementById('s-pnl').className = 'stat-val '+(pnl>=0?'green':'red');
+  document.getElementById('s-pf').textContent = pf;
+  document.getElementById('s-pf').className = 'stat-val '+(parseFloat(pf)>=1?'green':'red');
+  document.getElementById('s-ret').textContent = '—';
+}
+
+// ── RADAR ──
+function buildRadar() {
+  const wins = TRADES.filter(t=>t.win).length;
+  const total = TRADES.length;
+  const wr = total ? wins/total*100 : 0;
+  const rulesPct = total ? TRADES.filter(t=>t.rules).length/total*100 : 0;
+  const avgRating = TRADES.filter(t=>t.rating).length ? TRADES.reduce((a,t)=>a+(t.rating||0),0)/TRADES.filter(t=>t.rating).length*20 : 0;
+  const pnl = TRADES.reduce((a,t)=>a+(t.pnl||0),0);
+  const grossLoss = Math.abs(TRADES.filter(t=>!t.win).reduce((a,t)=>a+(t.pnl||0),0))||1;
+  const grossWin = TRADES.filter(t=>t.win).reduce((a,t)=>a+(t.pnl||0),0);
+  const pf = Math.min(100, (grossWin/grossLoss)*20);
+
+  new Chart(document.getElementById('radar'), {
+    type: 'radar',
+    data: {
+      labels: ['Win Rate','Recovery Factor','Profit Factor','Consistency\nScore','Plan Adherence'],
+      datasets: [{
+        data: [wr, Math.min(100,pnl>0?60:20), pf, avgRating, rulesPct],
+        backgroundColor: 'rgba(26,122,74,0.15)',
+        borderColor: '#1a7a4a',
+        borderWidth: 2,
+        pointBackgroundColor: '#1a7a4a',
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { stepSize: 20, font: { size: 9 }, color: '#aaa', backdropColor: 'transparent' },
+          grid: { color: '#eee' },
+          angleLines: { color: '#eee' },
+          pointLabels: { font: { size: 10 }, color: '#777' }
+        }
+      }
+    }
+  });
+}
+
+// ── DAILY BAR ──
+function buildBar() {
+  const dayMap = {};
+  TRADES.forEach(t => {
+    const d = t.date.slice(0,10);
+    if(!dayMap[d]) dayMap[d] = { pnl: 0, count: 0 };
+    dayMap[d].pnl += (t.pnl||0);
+    dayMap[d].count++;
+  });
+  const days = Object.keys(dayMap).sort();
+  const pnls = days.map(d => dayMap[d].pnl);
+  const counts = days.map(d => dayMap[d].count);
+
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: days.map(d => d.slice(5)),
+      datasets: [
+        { label: 'P&L', data: pnls, backgroundColor: pnls.map(v=>v>=0?'#1a7a4a':'#dc2626'), borderRadius: 3, borderSkipped: false, yAxisID: 'y' },
+        { label: 'Trades', data: counts, backgroundColor: '#a8d5bc', borderRadius: 3, borderSkipped: false, yAxisID: 'y1', type: 'bar' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v=>'$'+v, font: { size: 10 } }, grid: { color: '#f0f0f0' } },
+        y1: { position: 'right', ticks: { font: { size: 10 } }, grid: { drawOnChartArea: false } },
+        x: { ticks: { font: { size: 10 }, maxRotation: 0 }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+buildCalendar();
+buildStats();
+buildRadar();
+buildBar();
+</script>
+</body>
+</html>
